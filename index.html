@@ -261,7 +261,7 @@
 
   <script>
     const ADMIN_PIN = '1111';
-    const STORAGE_EXAMS = 'shamir_mizuy_exams_v3';
+    const STORAGE_EXAMS = 'shamir_mizuy_exams_v4';
     const STORAGE_RESULTS = 'shamir_mizuy_results_v2';
 
     const DEFAULT_EXAMS = [
@@ -1828,15 +1828,16 @@
 
     function renderQuestion() {
       const q = activeExam.questions[currentQ];
-      const pct = ((currentQ + 1) / activeExam.questions.length) * 100;
+      const total = activeExam.questions.length;
+      const pct = ((currentQ + 1) / total) * 100;
       document.getElementById('quiz-progress').style.width = `${pct}%`;
 
       const userAns = answers[currentQ];
       const hasAnswered = userAns !== undefined;
-      const isCorrect = hasAnswered && userAns === q.correct;
+      const isCorrect = hasAnswered && Number(userAns) === Number(q.correct);
 
       const feedbackHTML = hasAnswered ? `
-        <div class="mt-4 p-4 rounded-xl border ${isCorrect ? 'border-[#00A6A6] bg-[#00A6A6]/10' : 'border-red-300 bg-red-50'}">
+        <div id="instant-feedback" class="mt-4 p-4 rounded-xl border ${isCorrect ? 'border-[#00A6A6] bg-[#00A6A6]/10' : 'border-red-300 bg-red-50'}">
           <div class="font-bold text-sm mb-1 ${isCorrect ? 'text-[#00A6A6]' : 'text-red-700'}">
             ${isCorrect ? '✓ תשובה נכונה!' : '✗ תשובה לא נכונה'}
           </div>
@@ -1847,8 +1848,8 @@
 
       document.getElementById('quiz-body').innerHTML = `
         <div class="flex items-center justify-between text-xs text-gray-500 mb-2">
-          <span>שאלה ${currentQ + 1} מתוך ${activeExam.questions.length}</span>
-          ${hasAnswered ? `<span class="font-bold ${isCorrect ? 'text-[#00A6A6]' : 'text-red-600'}">${isCorrect ? 'נענה נכון' : 'נענה לא נכון'}</span>` : ''}
+          <span>שאלה ${currentQ + 1} מתוך ${total}</span>
+          ${hasAnswered ? `<span class="font-bold ${isCorrect ? 'text-[#00A6A6]' : 'text-red-600'}">${isCorrect ? 'נענה נכון' : 'נענה לא נכון'}</span>` : '<span class="text-gray-400">בחרי תשובה לבדיקה מיידית</span>'}
         </div>
         <h3 class="font-bold text-base mb-4 leading-snug">${q.q}</h3>
         <div class="space-y-2">
@@ -1856,10 +1857,10 @@
             let cls = 'border-gray-200 bg-white hover:border-[#5FA5FF]';
             let icon = '';
             if (hasAnswered) {
-              if (idx === q.correct) {
+              if (idx === Number(q.correct)) {
                 cls = 'border-[#00A6A6] bg-[#00A6A6]/10 font-bold text-[#0a192f]';
                 icon = '<span class="mr-auto text-[#00A6A6] font-bold">✓</span>';
-              } else if (idx === userAns && idx !== q.correct) {
+              } else if (idx === Number(userAns) && idx !== Number(q.correct)) {
                 cls = 'border-red-400 bg-red-50 text-red-800';
                 icon = '<span class="mr-auto text-red-600 font-bold">✗</span>';
               } else {
@@ -1870,6 +1871,7 @@
               <button
                 type="button"
                 onclick="selectAnswer(${idx})"
+                ${hasAnswered ? 'disabled' : ''}
                 class="w-full text-right flex items-center gap-2 border rounded-xl p-3 text-sm transition ${cls} ${hasAnswered ? 'cursor-default' : 'cursor-pointer'}"
               >
                 <span class="flex-1">${opt}</span>
@@ -1881,17 +1883,20 @@
         ${feedbackHTML}
       `;
 
-      document.getElementById('btn-prev').disabled = currentQ === 0;
-      document.getElementById('btn-prev').classList.toggle('opacity-40', currentQ === 0);
-      const isLast = currentQ === activeExam.questions.length - 1;
+      const btnPrev = document.getElementById('btn-prev');
+      btnPrev.disabled = currentQ === 0;
+      btnPrev.classList.toggle('opacity-40', currentQ === 0);
+      const isLast = currentQ === total - 1;
       document.getElementById('btn-next').classList.toggle('hidden', isLast);
       document.getElementById('btn-submit').classList.toggle('hidden', !isLast);
     }
 
     function selectAnswer(idx) {
       if (answers[currentQ] !== undefined) return;
-      answers[currentQ] = idx;
+      answers[currentQ] = Number(idx);
       renderQuestion();
+      const fb = document.getElementById('instant-feedback');
+      if (fb) fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     function prevQuestion() { if (currentQ > 0) { currentQ--; renderQuestion(); } }
